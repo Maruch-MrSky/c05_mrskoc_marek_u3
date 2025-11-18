@@ -22,7 +22,7 @@ jobs:
 
       - name: Add GitLab remote
         run: |
-          git remote add gitlab https://oauth2:${{ secrets.GITLAB_TOKEN }}@gitlab.com/Maruch-MrSky/c05_mrskoc_marek_u3.git
+          git remote add gitlab https://oauth2:${{ secrets.GITLAB_TOKEN_U3 }}@gitlab.com/Maruch-MrSky/c05_mrskoc_marek_u3.git
 
       - name: Push to GitLab
         run: |
