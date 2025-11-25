@@ -72,13 +72,45 @@ public class Renderer3D {
     }
 
     private Vec3D transformToWindow(Vec3D p) {
-        // TODO PREZENTACE f - SLIDE 105
-        return new Vec3D();
+        if (panel == null) {
+            return p;
+        }
+        double w = panel.getWidth();
+        double h = panel.getHeight();
+
+        double x = (p.getX() + 1.0) / 2.0 * w;
+        double y = (1.0 - p.getY()) / 2.0 * h; // flip Y
+        double z = p.getZ();
+
+        return new Vec3D(x, y, z);
     }
 
     private boolean isInView(Point3D a, Point3D b) {
         // TODO Prezentace F -> Slide 88
-        return true;
+        // Cohen-Sutherland style: pokud oba body jsou mimo stejnou stranu frustumu, reject
+        final int LEFT = 1;   // x < -w
+        final int RIGHT = 2;  // x > w
+        final int BOTTOM = 4; // y < -w
+        final int TOP = 8;    // y > w
+        final int NEAR = 16;  // z < 0
+        final int FAR = 32;   // z > w
+
+        int outA = computeOutcode(a, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
+        int outB = computeOutcode(b, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
+
+        // pokud mají společný bit, oba jsou mimo stejnou stranu -> mimo
+        return (outA & outB) == 0;
+    }
+
+    private int computeOutcode(Point3D p, int LEFT, int RIGHT, int BOTTOM, int TOP, int NEAR, int FAR) {
+        int code = 0;
+        if (p.getX() < -p.getW()) code |= LEFT;
+        if (p.getX() > p.getW())  code |= RIGHT;
+        if (p.getY() < -p.getW()) code |= BOTTOM;
+        if (p.getY() > p.getW())  code |= TOP;
+        if (p.getZ() < 0)         code |= NEAR;
+        if (p.getZ() > p.getW())  code |= FAR;
+        return code;
     }
 
     private void test(Point3D a, Point3D b) {
