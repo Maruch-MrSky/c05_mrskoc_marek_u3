@@ -15,7 +15,7 @@ public abstract class LineRasterizer {
     }
 
     public void rasterize(Line line) {
-        setColor(new Color(line.getColor()));
+        setColor(color);
         drawLine((int) Math.round(line.getStart().getX()), (int) Math.round(line.getStart().getY()), (int) Math.round(line.getEnd().getX()), (int) Math.round(line.getEnd().getY()));
     }
 

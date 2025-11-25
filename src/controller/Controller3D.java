@@ -1,5 +1,11 @@
 package controller;
 
+import model.objectdata.mesh.Arrow;
+import model.objectdata.mesh.Mesh;
+import model.objectdata.mesh.Triangle;
+import model.rasterops.rasterizer.LineRasterizer;
+import model.rasterops.rasterizer.LineRasterizerGraphics;
+import model.rasterops.renderer.Renderer3D;
 import view.Panel;
 
 import java.awt.event.KeyAdapter;
@@ -9,12 +15,27 @@ public class Controller3D implements Controller {
 
     private final Panel panel;
 
+    private Mesh triangle;
+    private Mesh arrow;
+
+    private LineRasterizer liner;
+    private Renderer3D renderer3D;
+
+
     public Controller3D(Panel panel) {
         this.panel = panel;
+
+        initObjects();
+        renderScene();
     }
 
     @Override
     public void initObjects() {
+        liner = new LineRasterizerGraphics(panel.getRaster());
+        renderer3D = new Renderer3D(liner, panel);
+
+        triangle = new Triangle();
+        arrow = new Arrow();
 
     }
 
@@ -35,6 +56,9 @@ public class Controller3D implements Controller {
 
     private void renderScene() {
         panel.clear();
+
+        renderer3D.render(triangle);
+        renderer3D.render(arrow);
 
         panel.repaint();
     }
