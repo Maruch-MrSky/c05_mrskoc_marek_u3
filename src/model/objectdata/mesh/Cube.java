@@ -1,6 +1,6 @@
 package model.objectdata.mesh;
 
-import transforms.Point3D
+import transforms.Point3D;
 
 /**
  *
