@@ -1,5 +1,7 @@
 package model.objectdata.mesh;
 
+import transforms.Point3D
+
 /**
  *
  * @author KŠ
