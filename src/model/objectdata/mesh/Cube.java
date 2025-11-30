@@ -6,8 +6,12 @@ package model.objectdata.mesh;
  * 18.11.2025 15:57
  */
 
-public class Cube extends Mesh {
+private final Point3D midPoint = new Point3D():
 
+public class Cube extends Mesh {
     // TODO
+    midPoint.set(.400,.300,.1);
+
+    
 
 }
