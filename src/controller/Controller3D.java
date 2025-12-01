@@ -1,6 +1,7 @@
 package controller;
 
 import model.objectdata.mesh.Arrow;
+import model.objectdata.mesh.Cube;
 import model.objectdata.mesh.Mesh;
 import model.objectdata.mesh.Triangle;
 import model.rasterops.rasterizer.LineRasterizer;
@@ -20,6 +21,7 @@ public class Controller3D implements Controller {
 
     private Mesh triangle;
     private Mesh arrow;
+    private Mesh cube;
 
     private double uhel = 90.d;
     private double posun = 0.1;
@@ -41,6 +43,7 @@ public class Controller3D implements Controller {
 
         triangle = new Triangle();
         arrow = new Arrow();
+        cube = new Cube();
     }
 
     @Override
