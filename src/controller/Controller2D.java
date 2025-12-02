@@ -22,10 +22,27 @@ public class Controller2D implements Controller {
 
         LineRasterizer liner = new LineRasterizerGraphics(panel.getRaster());
 
+        // TODO
+
+        // ukazka pro rasterizaci polygonu
+        Point2D prvni = new Point2D(50, 50);
+        Point2D druhy = new Point2D(200, 50);
+        Point2D treti = new Point2D(150, 300);
+        /*
+        Polygon poly = new Polygon();
+        poly.addItem(prvni);
+        poly.addItem(druhy);
+        poly.addItem(treti);
+
+        PolygonRasterizer polygonRasterizer = new PolygonRasterizer(liner);
+        polygonRasterizer.rasterize(poly);
+         */
+
         panel.repaint();
     }
 
     @Override
     public void initListeners(Panel panel) {
+        // TODO
     }
 }
