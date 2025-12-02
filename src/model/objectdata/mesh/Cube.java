@@ -11,19 +11,21 @@ import transforms.Point3D;
 
 public class Cube extends Mesh {
     // TODO
-    private final Point3D mid = new Point3D(400., 300., 1.);
+    private final Point3D mid = new Point3D(0.0, 0.0, 0.2);
 
     public Cube() {
+        double r = 0.2; // polovina délky hrany kostky
         // spodní čtverec
-        Point3D pA = new Point3D(mid.getX()+200,mid.getY()-200,mid.getZ()-200);
-        Point3D pB = new Point3D(mid.getX()+200,mid.getY()+200,mid.getZ()-200);
-        Point3D pC = new Point3D(mid.getX()-200,mid.getY()+200,mid.getZ()-200);
-        Point3D pD = new Point3D(mid.getX()-200,mid.getY()-200,mid.getZ()-200);
+        Point3D pA = new Point3D(mid.getX()+r,mid.getY()-r,mid.getZ()-r);
+        Point3D pB = new Point3D(mid.getX()+r,mid.getY()+r,mid.getZ()-r);
+        Point3D pC = new Point3D(mid.getX()-r,mid.getY()+r,mid.getZ()-r);
+        Point3D pD = new Point3D(mid.getX()-r,mid.getY()-r,mid.getZ()-r);
         // horní čtverec
-        Point3D pE = new Point3D(mid.getX()+200,mid.getY()-200,mid.getZ()+200);
-        Point3D pF = new Point3D(mid.getX()+200,mid.getY()+200,mid.getZ()+200);
-        Point3D pG = new Point3D(mid.getX()-200,mid.getY()+200,mid.getZ()+200);
-        Point3D pH = new Point3D(mid.getX()-200,mid.getY()-200,mid.getZ()+200);
+        Point3D pE = new Point3D(mid.getX()+r,mid.getY()-r,mid.getZ()+r);
+        Point3D pF = new Point3D(mid.getX()+r,mid.getY()+r,mid.getZ()+r);
+        Point3D pG = new Point3D(mid.getX()-r,mid.getY()+r,mid.getZ()+r);
+        Point3D pH = new Point3D(mid.getX()-r,mid.getY()-r,mid.getZ()+r);
+
 
         vertexBuffer.add(pA); // 0
         vertexBuffer.add(pB); // 1
