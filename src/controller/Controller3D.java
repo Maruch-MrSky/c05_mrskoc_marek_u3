@@ -1,6 +1,7 @@
 package controller;
 
 import model.objectdata.mesh.Arrow;
+import model.objectdata.mesh.Cube;
 import model.objectdata.mesh.Mesh;
 import model.objectdata.mesh.Triangle;
 import model.rasterops.rasterizer.LineRasterizer;
@@ -20,14 +21,12 @@ public class Controller3D implements Controller {
 
     private Mesh triangle;
     private Mesh arrow;
+    private Mesh cube;
 
     private double uhel = 90.d;
     private double posun = 0.1;
 
     Mat4 maticePosunu, maticeRotace;
-
-    private Mat4 proj; // projekce
-    private Camera camera; // pozorovatel
     
     public Controller3D(Panel panel) {
         this.panel = panel;
@@ -39,19 +38,12 @@ public class Controller3D implements Controller {
 
     @Override
     public void initObjects() {
-        // TODO vhodne doplnit parametry podle: prezentace F -> Slide 50
-        camera = new Camera(new Vec3D(3, 3, 3), Math.PI * 1.25, -1*(Math.PI / 4), 3, true);
-        // TODO vhodne doplnit parametry podle: Prezentace F -> Slide 58
-        proj = new Mat4PerspRH(Math.toRadians(90), (double) panel.getHeight()/panel.getWidth(), 0.1, 100);
-        // proj = new Mat4OrthoRH(panel.getWidth()/100., panel.getHeight()/100., 0.1, 100);
-
         lineRasterizer = new LineRasterizerGraphics(panel.getRaster());
         renderer3D = new Renderer3D(lineRasterizer, panel);
-        renderer3D.setView(camera.getViewMatrix());
-        renderer3D.setProj(proj);
 
         triangle = new Triangle();
         arrow = new Arrow();
+        cube = new Cube();
     }
 
     @Override

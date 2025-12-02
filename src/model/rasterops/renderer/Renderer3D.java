@@ -5,7 +5,6 @@ import model.objectdata.mesh.Arrow;
 import model.objectdata.mesh.Mesh;
 import model.objectdata.mesh.Triangle;
 import model.rasterops.rasterizer.LineRasterizer;
-import transforms.Mat4;
 import transforms.Point3D;
 import transforms.Vec3D;
 import view.Panel;
@@ -18,18 +17,12 @@ public class Renderer3D {
     private LineRasterizer liner;
     private Panel panel;
 
-    private Mat4 proj, view;
-
     public Renderer3D(LineRasterizer liner, Panel panel) {
         this.liner = liner;
         this.panel = panel;
     }
 
     public void render(Mesh mesh) {
-
-        // DODRZET MVP PORADI!!!
-        Mat4 mvp = mesh.getModelMat().mul(view).mul(proj);
-
         for (int i = 0; i < mesh.getIB().size(); i += 2) {
             int index1 = mesh.getIB().get(i);
             int index2 = mesh.getIB().get(i + 1);
@@ -48,47 +41,76 @@ public class Renderer3D {
 
                 liner.setColor(Color.RED);
                 liner.rasterize(line);
-            }
-            else { // pro všechny objekty v NDC
+            } else { // pro všechny objekty v NDC
 
-                a = a.mul(mvp);
-                b = b.mul(mvp);
+                a = a.mul(mesh.getModelMat());
+                b = b.mul(mesh.getModelMat());
 
-                // test(a, b);
-
+                test(a, b);
                 // 4. krok pipeline: ořezání
                 // Prezentace F -> Slide 88
-                // if (isInView(a, b)) {
+                if(isInView(a, b)) {
 
                     // 5. krok pipeline: dehomogenizace
                     // prezentace F -> Slide 94
 
-                        Vec3D aToWindow = transformToWindow(new Vec3D(a));
-                        Vec3D bToWindow = transformToWindow(new Vec3D(b));
+                    Vec3D aToWindow = transformToWindow(new Vec3D(a));
+                    Vec3D bToWindow = transformToWindow(new Vec3D(b));
 
-                        Line line = new Line(
-                                (int) Math.round(aToWindow.getX()),
-                                (int) Math.round(aToWindow.getY()),
-                                (int) Math.round(bToWindow.getX()),
-                                (int) Math.round(bToWindow.getY())
-                        );
-                        liner.setColor(Color.WHITE);
-                        liner.rasterize(line);
-
-                // }
+                    Line line = new Line(
+                            (int) Math.round(aToWindow.getX()),
+                            (int) Math.round(aToWindow.getY()),
+                            (int) Math.round(bToWindow.getX()),
+                            (int) Math.round(bToWindow.getY())
+                    );
+                    liner.setColor(Color.WHITE);
+                    liner.rasterize(line);
+                }
             }
 
         }
     }
 
     private Vec3D transformToWindow(Vec3D p) {
-        // TODO PREZENTACE f - SLIDE 105
-        return new Vec3D();
+        if (panel == null) {
+            return p;
+        }
+        double w = panel.getWidth();
+        double h = panel.getHeight();
+
+        double x = (p.getX() + 1.0) / 2.0 * w;
+        double y = (1.0 - p.getY()) / 2.0 * h; // flip Y
+        double z = p.getZ();
+
+        return new Vec3D(x, y, z);
     }
 
     private boolean isInView(Point3D a, Point3D b) {
         // TODO Prezentace F -> Slide 88
-        return true;
+        // Cohen-Sutherland style: pokud oba body jsou mimo stejnou stranu frustumu, reject
+        final int LEFT = 1;   // x < -w
+        final int RIGHT = 2;  // x > w
+        final int BOTTOM = 4; // y < -w
+        final int TOP = 8;    // y > w
+        final int NEAR = 16;  // z < 0
+        final int FAR = 32;   // z > w
+
+        int outA = computeOutcode(a, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
+        int outB = computeOutcode(b, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
+
+        // pokud mají společný bit, oba jsou mimo stejnou stranu -> mimo
+        return (outA & outB) == 0;
+    }
+
+    private int computeOutcode(Point3D p, int LEFT, int RIGHT, int BOTTOM, int TOP, int NEAR, int FAR) {
+        int code = 0;
+        if (p.getX() < -p.getW()) code |= LEFT;
+        if (p.getX() > p.getW())  code |= RIGHT;
+        if (p.getY() < -p.getW()) code |= BOTTOM;
+        if (p.getY() > p.getW())  code |= TOP;
+        if (p.getZ() < 0)         code |= NEAR;
+        if (p.getZ() > p.getW())  code |= FAR;
+        return code;
     }
 
     private void test(Point3D a, Point3D b) {
@@ -123,14 +145,6 @@ public class Renderer3D {
         System.out.println("Too far? " + tooFar + ". B.z is: " + b.getZ() + ", should be <= A.w: " + b.getW());
 
         System.out.println("=====================");
-    }
-
-    public void setProj(Mat4 proj) {
-        this.proj = proj;
-    }
-
-    public void setView(Mat4 view) {
-        this.view = view;
     }
 
 }
