@@ -1,3 +1,4 @@
+// java
 package model.rasterops.renderer;
 
 import model.objectdata.Line;
@@ -5,21 +6,47 @@ import model.objectdata.mesh.Arrow;
 import model.objectdata.mesh.Mesh;
 import model.objectdata.mesh.Triangle;
 import model.rasterops.rasterizer.LineRasterizer;
-import transforms.Point3D;
-import transforms.Vec3D;
+import transforms.*;
 import view.Panel;
 
 import java.awt.*;
-
 
 public class Renderer3D {
 
     private LineRasterizer liner;
     private Panel panel;
 
+    private Mat4 view = new Mat4Identity();
+    private Mat4 proj = new Mat4Identity();
+
     public Renderer3D(LineRasterizer liner, Panel panel) {
         this.liner = liner;
         this.panel = panel;
+        // optionally create a default projection if panel is available
+        if (panel != null) {
+            setDefaultProjection();
+        }
+    }
+
+    private void setDefaultProjection() {
+        double aspect = panel.getWidth() > 0 && panel.getHeight() > 0
+                ? panel.getWidth() / (double) panel.getHeight() : 1.0;
+        // fovy = 60 degrees, near=0.1, far=1000
+        this.proj = new Mat4PerspRH(Math.toRadians(60.0), aspect, 0.1, 1000.0);
+    }
+
+    // settery pro reflexivní volání z Controlleru
+    public void setCamera(Camera cam) {
+        this.view = cam.getViewMatrix();
+        if (panel != null) setDefaultProjection();
+    }
+
+    public void setViewMatrix(Mat4 view) {
+        this.view = view != null ? view : new Mat4Identity();
+    }
+
+    public void setProjection(Mat4 proj) {
+        this.proj = proj != null ? proj : new Mat4Identity();
     }
 
     public void render(Mesh mesh) {
@@ -31,7 +58,6 @@ public class Renderer3D {
             Point3D b = mesh.getVB().get(index2);
 
             if (mesh instanceof Triangle) { // pro DC objekty
-
                 Line line = new Line(
                         (int) Math.round(a.getX()),
                         (int) Math.round(a.getY()),
@@ -41,11 +67,20 @@ public class Renderer3D {
 
                 liner.setColor(Color.RED);
                 liner.rasterize(line);
-            } else { // pro všechny objekty v NDC
-
+            } else { // pro všechny objekty v NDC (aplikujeme kompletní pipeline)
+                // 1) model transform
                 a = a.mul(mesh.getModelMat());
                 b = b.mul(mesh.getModelMat());
 
+                // 2) view transform (z kamery)
+                a = a.mul(view);
+                b = b.mul(view);
+
+                // 3) projection transform
+                a = a.mul(proj);
+                b = b.mul(proj);
+
+                // logging / test
                 test(a, b);
                 // 4. krok pipeline: ořezání
                 // Prezentace F -> Slide 88
@@ -86,8 +121,6 @@ public class Renderer3D {
     }
 
     private boolean isInView(Point3D a, Point3D b) {
-        // TODO Prezentace F -> Slide 88
-        // Cohen-Sutherland style: pokud oba body jsou mimo stejnou stranu frustumu, reject
         final int LEFT = 1;   // x < -w
         final int RIGHT = 2;  // x > w
         final int BOTTOM = 4; // y < -w
@@ -98,7 +131,6 @@ public class Renderer3D {
         int outA = computeOutcode(a, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
         int outB = computeOutcode(b, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
 
-        // pokud mají společný bit, oba jsou mimo stejnou stranu -> mimo
         return (outA & outB) == 0;
     }
 
