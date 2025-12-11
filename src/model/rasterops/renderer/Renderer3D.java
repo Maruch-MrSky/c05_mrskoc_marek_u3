@@ -10,6 +10,8 @@ import transforms.*;
 import view.Panel;
 
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 
 public class Renderer3D {
 
@@ -25,6 +27,12 @@ public class Renderer3D {
         // optionally create a default projection if panel is available
         if (panel != null) {
             setDefaultProjection();
+            panel.addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent e) {
+                    setDefaultProjection();
+                }
+            });
         }
     }
 
@@ -32,7 +40,7 @@ public class Renderer3D {
         double aspect = panel.getWidth() > 0 && panel.getHeight() > 0
                 ? panel.getWidth() / (double) panel.getHeight() : 1.0;
         // fovy = 60 degrees, near=0.1, far=1000
-        this.proj = new Mat4PerspRH(Math.toRadians(60.0), aspect, 0.1, 1000.0);
+        this.proj = new Mat4PerspRH(Math.toRadians(80.0), aspect, 0.1, 1000.0);
     }
 
     // settery pro reflexivní volání z Controlleru
@@ -113,8 +121,12 @@ public class Renderer3D {
         double w = panel.getWidth();
         double h = panel.getHeight();
 
-        double x = (p.getX() + 1.0) / 2.0 * w;
-        double y = (1.0 - p.getY()) / 2.0 * h; // flip Y
+        double half = Math.min(w, h) / 2.0;
+        double cx = w / 2.0;
+        double cy = h / 2.0;
+
+        double x = p.getX() * half + cx;
+        double y = -p.getY() * half + cy; // flip Y
         double z = p.getZ();
 
         return new Vec3D(x, y, z);
@@ -125,8 +137,8 @@ public class Renderer3D {
         final int RIGHT = 2;  // x > w
         final int BOTTOM = 4; // y < -w
         final int TOP = 8;    // y > w
-        final int NEAR = 16;  // z < 0
-        final int FAR = 32;   // z > w
+        final int NEAR = 8;  // z < 0
+        final int FAR = 124;   // z > w
 
         int outA = computeOutcode(a, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
         int outB = computeOutcode(b, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);

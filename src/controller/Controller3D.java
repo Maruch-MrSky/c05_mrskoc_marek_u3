@@ -10,6 +10,7 @@ import model.rasterops.renderer.Renderer3D;
 import transforms.*;
 import view.Panel;
 
+import javax.swing.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.lang.reflect.Method;
@@ -26,27 +27,48 @@ public class Controller3D implements Controller {
     private Mesh arrow;
     private Mesh cube;
 
-    private double uhel = 45.d;
-    private double posun = 0.1;
+    private double uhel = 22.5d;
+    private double posun = 0.01;
 
     Mat4 maticePosunu, maticeRotace;
+
+    // pro plynulý pohyb kamery
+    private volatile boolean moveForward = false;
+    private volatile boolean moveBack = false;
+    private volatile boolean moveLeft = false;
+    private volatile boolean moveRight = false;
+
+    private Timer movementTimer;
 
     public Controller3D(Panel panel) {
         this.panel = panel;
 
         initObjects();
         initListeners(panel);
+        startMovementTimer();
         renderScene();
+        // focus panelu kvuli klavesnici
+        panel.setFocusable(true);
+        panel.requestFocusInWindow();
     }
 
     @Override
     public void initObjects() {
-        camera = new Camera();
+        camera = new Camera(new Vec3D(-7.0, -7.0, 7.0),
+                Math.toRadians(45.0),
+                Math.toRadians(-35.0),
+                1.0,
+                true);
+//        camera = new Camera(new Vec3D(-5.0, -5.0, 5.0),
+//                Math.toRadians(45.0),
+//                Math.toRadians(-30.0),
+//                1.0,
+//                true);
 
         lineRasterizer = new LineRasterizerGraphics(panel.getRaster());
         renderer3D = new Renderer3D(lineRasterizer, panel);
 
-        triangle = new Triangle();
+//        triangle = new Triangle();
         arrow = new Arrow();
         cube = new Cube();
     }
@@ -61,14 +83,36 @@ public class Controller3D implements Controller {
                 if (e.getKeyCode() == KeyEvent.VK_C) {
                     // zatim reset vsech transformaci
                     arrow.setModelMat(new Mat4Identity());
+                    cube.setModelMat(new Mat4Identity());
                 }
                 if (e.getKeyCode() == KeyEvent.VK_R) {
                     maticeRotace = new Mat4RotZ(Math.toRadians(uhel));
                     arrow.setModelMat(arrow.getModelMat().mul(maticeRotace));
+                    cube.setModelMat(cube.getModelMat().mul(maticeRotace));
                 }
                 if (e.getKeyCode() == KeyEvent.VK_T) {
                     maticePosunu = new Mat4Transl(posun, 0, 0);
                     arrow.setModelMat(arrow.getModelMat().mul(maticePosunu));
+                    cube.setModelMat(cube.getModelMat().mul(maticePosunu));
+                }
+
+                // WASD kamera
+                double az = camera.getAzimuth();
+                if (e.getKeyCode() == KeyEvent.VK_W) {
+                    Vec3D dir = new Vec3D(Math.cos(az), Math.sin(az), 0).mul(0.01);
+                    camera = camera.move(dir);
+                }
+                if (e.getKeyCode() == KeyEvent.VK_S) {
+                    Vec3D dir = new Vec3D(Math.cos(az), Math.sin(az), 0).mul(-0.01);
+                    camera = camera.move(dir);
+                }
+                if (e.getKeyCode() == KeyEvent.VK_A) {
+                    Vec3D dir = new Vec3D(Math.cos(az - Math.PI / 2), Math.sin(az - Math.PI / 2), 0).mul(0.01);
+                    camera = camera.move(dir);
+                }
+                if (e.getKeyCode() == KeyEvent.VK_D) {
+                    Vec3D dir = new Vec3D(Math.cos(az - Math.PI / 2), Math.sin(az - Math.PI / 2), 0).mul(-0.01);
+                    camera = camera.move(dir);
                 }
                 renderScene();
             }
@@ -92,7 +136,7 @@ public class Controller3D implements Controller {
             // ignore invocation errors
         }
 
-        renderer3D.render(triangle);
+//        renderer3D.render(triangle);
         renderer3D.render(arrow);
         renderer3D.render(cube);
 

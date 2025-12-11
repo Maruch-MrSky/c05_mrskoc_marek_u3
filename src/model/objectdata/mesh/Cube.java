@@ -11,10 +11,10 @@ import transforms.Point3D;
 
 public class Cube extends Mesh {
     // TODO
-    private final Point3D mid = new Point3D(0.0, 0.0, 0.2);
+    private final Point3D mid = new Point3D(0.1, 0.3, 0.0);
 
     public Cube() {
-        double r = 0.2; // polovina délky hrany kostky
+        double r = 0.1; // polovina délky hrany kostky
         // spodní čtverec
         Point3D pA = new Point3D(mid.getX()+r,mid.getY()-r,mid.getZ()-r);
         Point3D pB = new Point3D(mid.getX()+r,mid.getY()+r,mid.getZ()-r);
