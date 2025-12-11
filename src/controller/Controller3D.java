@@ -3,7 +3,6 @@ package controller;
 import model.objectdata.mesh.Arrow;
 import model.objectdata.mesh.Cube;
 import model.objectdata.mesh.Mesh;
-import model.objectdata.mesh.Triangle;
 import model.rasterops.rasterizer.LineRasterizer;
 import model.rasterops.rasterizer.LineRasterizerGraphics;
 import model.rasterops.renderer.Renderer3D;
@@ -28,7 +27,8 @@ public class Controller3D implements Controller {
     private Mesh cube;
 
     private double uhel = 22.5d;
-    private double posun = 0.01;
+
+    private double posun = 0.5;
 
     Mat4 maticePosunu, maticeRotace;
 
@@ -47,28 +47,22 @@ public class Controller3D implements Controller {
         initListeners(panel);
         startMovementTimer();
         renderScene();
-        // focus panelu kvuli klavesnici
+        // focus panelu kvuli klavesnici - v EDT
         panel.setFocusable(true);
-        panel.requestFocusInWindow();
+        javax.swing.SwingUtilities.invokeLater(panel::requestFocusInWindow);
     }
 
     @Override
     public void initObjects() {
-        camera = new Camera(new Vec3D(-7.0, -7.0, 7.0),
-                Math.toRadians(45.0),
-                Math.toRadians(-35.0),
+        camera = new Camera(new Vec3D(-7.0, -7.0, 5.0),
+                Math.toRadians(40.0),
+                Math.toRadians(-27.0),
                 1.0,
                 true);
-//        camera = new Camera(new Vec3D(-5.0, -5.0, 5.0),
-//                Math.toRadians(45.0),
-//                Math.toRadians(-30.0),
-//                1.0,
-//                true);
 
         lineRasterizer = new LineRasterizerGraphics(panel.getRaster());
         renderer3D = new Renderer3D(lineRasterizer, panel);
 
-//        triangle = new Triangle();
         arrow = new Arrow();
         cube = new Cube();
     }
@@ -81,7 +75,6 @@ public class Controller3D implements Controller {
             public void keyPressed(KeyEvent e) {
                 // na klávesu C vymazat plátno
                 if (e.getKeyCode() == KeyEvent.VK_C) {
-                    // zatim reset vsech transformaci
                     arrow.setModelMat(new Mat4Identity());
                     cube.setModelMat(new Mat4Identity());
                 }
@@ -96,47 +89,82 @@ public class Controller3D implements Controller {
                     cube.setModelMat(cube.getModelMat().mul(maticePosunu));
                 }
 
-                // WASD kamera
-                double az = camera.getAzimuth();
-                if (e.getKeyCode() == KeyEvent.VK_W) {
-                    Vec3D dir = new Vec3D(Math.cos(az), Math.sin(az), 0).mul(0.01);
-                    camera = camera.move(dir);
-                }
-                if (e.getKeyCode() == KeyEvent.VK_S) {
-                    Vec3D dir = new Vec3D(Math.cos(az), Math.sin(az), 0).mul(-0.01);
-                    camera = camera.move(dir);
-                }
-                if (e.getKeyCode() == KeyEvent.VK_A) {
-                    Vec3D dir = new Vec3D(Math.cos(az - Math.PI / 2), Math.sin(az - Math.PI / 2), 0).mul(0.01);
-                    camera = camera.move(dir);
-                }
-                if (e.getKeyCode() == KeyEvent.VK_D) {
-                    Vec3D dir = new Vec3D(Math.cos(az - Math.PI / 2), Math.sin(az - Math.PI / 2), 0).mul(-0.01);
-                    camera = camera.move(dir);
-                }
+                // WASD kamera press - nastavíme flagy, pohyb provádí timer
+                if (e.getKeyCode() == KeyEvent.VK_W) moveForward = true;
+                if (e.getKeyCode() == KeyEvent.VK_S) moveBack = true;
+                if (e.getKeyCode() == KeyEvent.VK_A) moveLeft = true;
+                if (e.getKeyCode() == KeyEvent.VK_D) moveRight = true;
+
+                // nepovinné rychlé renderování (timer stejně pravidelně volá)
                 renderScene();
             }
+
+            @Override
+            public void keyReleased(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_W) moveForward = false;
+                if (e.getKeyCode() == KeyEvent.VK_S) moveBack = false;
+                if (e.getKeyCode() == KeyEvent.VK_A) moveLeft = false;
+                if (e.getKeyCode() == KeyEvent.VK_D) moveRight = false;
+            }
         });
+    }
+
+    private void startMovementTimer() {
+        int delayMs = 16; // ~60 Hz
+        movementTimer = new Timer(delayMs, e -> {
+            updateMovement(delayMs / 1000.0);
+            renderScene();
+        });
+        movementTimer.start();
+    }
+
+    private void updateMovement(double dt) {
+        double speed = posun; // jednotky za sekundu
+        Camera cam = camera;
+
+        if (moveForward) cam = cam.forward(speed * dt);
+        if (moveBack) cam = cam.backward(speed * dt);
+        if (moveLeft) cam = cam.left(speed * dt);
+        if (moveRight) cam = cam.right(speed * dt);
+
+        // pokud se kamera posunula, uložíme ji a vypíšeme debug info
+        if (cam != camera) {
+            camera = cam;
+            System.out.println("Camera pos: " + camera.getPosition() + "  viewVec: " + camera.getViewVector());
+        }
     }
 
     private void renderScene() {
         panel.clear();
 
-        try {
-            Method mCam = renderer3D.getClass().getMethod("setCamera", Camera.class);
-            mCam.invoke(renderer3D, camera);
-        } catch (NoSuchMethodException ex) {
-            try {
-                Method mView = renderer3D.getClass().getMethod("setViewMatrix", Mat4.class);
-                mView.invoke(renderer3D, camera.getViewMatrix());
-            } catch (Exception ignored) {
-                // pokud žádný setter není, pokračujeme bez nastavení (může být potřeba upravit Renderer3D)
-            }
-        } catch (Exception ignored) {
-            // ignore invocation errors
+        // Nepoužívat camera.getViewMatrix() (knihovní Camera je neměněná a obsahuje chybné centrum).
+        // Vypočítáme správnou view matici zde a pošleme ji přímo do rendereru.
+        Vec3D viewVec = camera.getViewVector();
+        double az = camera.getAzimuth();
+        double zen = camera.getZenith();
+        // up vector stejný výpočet jako v Camera konstruktoru
+        Vec3D up = new Vec3D(
+                Math.cos(az) * Math.cos(zen + Math.PI / 2),
+                Math.sin(az) * Math.cos(zen + Math.PI / 2),
+                Math.sin(zen + Math.PI / 2)
+        );
+
+        Vec3D eye;
+        Vec3D center;
+        if (camera.getFirstPerson()) {
+            // oko = pozice pozorovatele, střed = oko + viewVec * radius
+            eye = camera.getPosition();
+            center = eye.add(viewVec.mul(camera.getRadius()));
+        } else {
+            // 3rd person: oko je pozice posunutá od pozorovatele, střed = pozorovatel
+            eye = camera.getPosition().add(viewVec.mul(-camera.getRadius()));
+            center = camera.getPosition();
         }
 
-//        renderer3D.render(triangle);
+        Mat4 viewMat = new Mat4ViewRH(eye, center, up);
+        renderer3D.setViewMatrix(viewMat);
+
+        // projection zůstane řízena rendererem (setDefaultProjection)
         renderer3D.render(arrow);
         renderer3D.render(cube);
 

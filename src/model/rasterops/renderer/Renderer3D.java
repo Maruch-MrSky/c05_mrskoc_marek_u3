@@ -45,7 +45,32 @@ public class Renderer3D {
 
     // settery pro reflexivní volání z Controlleru
     public void setCamera(Camera cam) {
-        this.view = cam.getViewMatrix();
+        if (cam == null) {
+            this.view = new Mat4Identity();
+            if (panel != null) setDefaultProjection();
+            return;
+        }
+
+        // build view matrix here instead of relying on cam.getViewMatrix()
+        Vec3D viewVector = cam.getViewVector();
+        double az = cam.getAzimuth();
+        double zen = cam.getZenith();
+
+        Vec3D upVector = new Vec3D(
+                Math.cos(az) * Math.cos(zen + Math.PI / 2),
+                Math.sin(az) * Math.cos(zen + Math.PI / 2),
+                Math.sin(zen + Math.PI / 2)
+        );
+
+        Vec3D eye = cam.getEye();
+        Vec3D target;
+        if (cam.getFirstPerson()) {
+            target = eye.add(viewVector); // look in viewVector direction
+        } else {
+            target = cam.getPosition(); // orbit: look at observer position
+        }
+
+        this.view = new Mat4ViewRH(eye, target, upVector);
         if (panel != null) setDefaultProjection();
     }
 
@@ -137,8 +162,8 @@ public class Renderer3D {
         final int RIGHT = 2;  // x > w
         final int BOTTOM = 4; // y < -w
         final int TOP = 8;    // y > w
-        final int NEAR = 8;  // z < 0
-        final int FAR = 124;   // z > w
+        final int NEAR = 16;  // z < 0
+        final int FAR = 32;   // z > w
 
         int outA = computeOutcode(a, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
         int outB = computeOutcode(b, LEFT, RIGHT, BOTTOM, TOP, NEAR, FAR);
@@ -168,27 +193,28 @@ public class Renderer3D {
         System.out.println("--- FOR POINT A ---");
         System.out.println("Too left? " + tooLeft + ". A.x is: " + a.getX() + ", should be >= -A.w: " + (-a.getW()));
         System.out.println("Too right? " + tooRight + ". A.x is: " + a.getX() + ", should be <= A.w: " + a.getW());
-        System.out.println("Too down? " + tooDown + ". A.y is: " + a.getY() + ", should be >= A.w: " + -a.getW());
+        System.out.println("Too down? " + tooDown + ". A.y is: " + a.getY() + ", should be >= -A.w: " + (-a.getW()));
         System.out.println("Too up? " + tooUp + ". A.y is: " + a.getY() + ", should be <= A.w: " + a.getW());
         System.out.println("Too behind? " + tooBehind + ". A.z is: " + a.getZ() + ", should be >= 0");
         System.out.println("Too far? " + tooFar + ". A.z is: " + a.getZ() + ", should be <= A.w: " + a.getW());
 
         tooLeft = (b.getX() < -b.getW());
         tooRight = (b.getX() > b.getW());
-        tooUp = (b.getY() > b.getW());
         tooDown = (b.getY() < -b.getW());
-        tooBehind = (b.getZ() > b.getW());
-        tooFar = (b.getZ() < 0);
+        tooUp = (b.getY() > b.getW());
+        tooBehind = (b.getZ() < 0);
+        tooFar = (b.getZ() > b.getW());
 
         System.out.println("--- FOR POINT B ---");
-        System.out.println("Too left? " + tooLeft + ". B.x is: " + b.getX() + ", should be >= -A.w: " + (-b.getW()));
-        System.out.println("Too right? " + tooRight + ". B.x is: " + b.getX() + ", should be <= A.w: " + b.getW());
-        System.out.println("Too down? " + tooDown + ". B.y is: " + b.getY() + ", should be >= A.w: " + (-b.getW()));
-        System.out.println("Too up? " + tooUp + ". B.y is: " + b.getY() + ", should be <= A.w: " + b.getW());
+        System.out.println("Too left? " + tooLeft + ". B.x is: " + b.getX() + ", should be >= -B.w: " + (-b.getW()));
+        System.out.println("Too right? " + tooRight + ". B.x is: " + b.getX() + ", should be <= B.w: " + b.getW());
+        System.out.println("Too down? " + tooDown + ". B.y is: " + b.getY() + ", should be >= -B.w: " + (-b.getW()));
+        System.out.println("Too up? " + tooUp + ". B.y is: " + b.getY() + ", should be <= B.w: " + b.getW());
         System.out.println("Too behind? " + tooBehind + ". B.z is: " + b.getZ() + ", should be >= 0");
-        System.out.println("Too far? " + tooFar + ". B.z is: " + b.getZ() + ", should be <= A.w: " + b.getW());
+        System.out.println("Too far? " + tooFar + ". B.z is: " + b.getZ() + ", should be <= B.w: " + b.getW());
 
         System.out.println("=====================");
     }
+
 
 }
