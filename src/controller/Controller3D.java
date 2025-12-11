@@ -1,3 +1,4 @@
+// java
 package controller;
 
 import model.objectdata.mesh.Arrow;
@@ -79,6 +80,8 @@ public class Controller3D implements Controller {
         panel.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
+                boolean movementKey = false;
+
                 // na klávesu C vymazat plátno
                 if (e.getKeyCode() == KeyEvent.VK_C) {
                     // zatim reset vsech transformaci
@@ -96,57 +99,89 @@ public class Controller3D implements Controller {
                     cube.setModelMat(cube.getModelMat().mul(maticePosunu));
                 }
 
-                // WASD kamera
+                // WASD - pouze nastavíme příznaky, reálný pohyb provádí Timer
                 double az = camera.getAzimuth();
                 if (e.getKeyCode() == KeyEvent.VK_W) {
-                    Vec3D dir = new Vec3D(Math.cos(az), Math.sin(az), 0).mul(0.01);
-                    camera = camera.move(dir);
+                    moveForward = true;
+                    movementKey = true;
                 }
                 if (e.getKeyCode() == KeyEvent.VK_S) {
-                    Vec3D dir = new Vec3D(Math.cos(az), Math.sin(az), 0).mul(-0.01);
-                    camera = camera.move(dir);
+                    moveBack = true;
+                    movementKey = true;
                 }
                 if (e.getKeyCode() == KeyEvent.VK_A) {
-                    Vec3D dir = new Vec3D(Math.cos(az - Math.PI / 2), Math.sin(az - Math.PI / 2), 0).mul(0.01);
-                    camera = camera.move(dir);
+                    moveLeft = true;
+                    movementKey = true;
                 }
                 if (e.getKeyCode() == KeyEvent.VK_D) {
-                    Vec3D dir = new Vec3D(Math.cos(az - Math.PI / 2), Math.sin(az - Math.PI / 2), 0).mul(-0.01);
-                    camera = camera.move(dir);
+                    moveRight = true;
+                    movementKey = true;
                 }
-                renderScene();
+
+                // render jen pokud to není jen zahájení plynulého pohybu
+                if (!movementKey) {
+                    renderScene();
+                }
+            }
+
+            @Override
+            public void keyReleased(KeyEvent e) {
+                // uvolnění klávesy - zrušit příznaky plynulého pohybu
+                if (e.getKeyCode() == KeyEvent.VK_W) moveForward = false;
+                if (e.getKeyCode() == KeyEvent.VK_S) moveBack = false;
+                if (e.getKeyCode() == KeyEvent.VK_A) moveLeft = false;
+                if (e.getKeyCode() == KeyEvent.VK_D) moveRight = false;
             }
         });
     }
 
     private void renderScene() {
         panel.clear();
-
-        try {
-            Method mCam = renderer3D.getClass().getMethod("setCamera", Camera.class);
-            mCam.invoke(renderer3D, camera);
-        } catch (NoSuchMethodException ex) {
-            try {
-                Method mView = renderer3D.getClass().getMethod("setViewMatrix", Mat4.class);
-                mView.invoke(renderer3D, camera.getViewMatrix());
-            } catch (Exception ignored) {
-                // pokud žádný setter není, pokračujeme bez nastavení (může být potřeba upravit Renderer3D)
-            }
-        } catch (Exception ignored) {
-            // ignore invocation errors
-        }
-
-//        renderer3D.render(triangle);
+        renderer3D.setCamera(camera);
         renderer3D.render(arrow);
         renderer3D.render(cube);
 
         panel.repaint();
     }
 
+    private void startMovementTimer() {
+        // Timer ~60Hz; pokud je aktivní nějaký pohyb, upraví kameru a přerenderuje scénu
+        movementTimer = new Timer(16, e -> {
+            boolean moved = false;
+            if (moveForward) {
+                camera = camera.forward(posun);
+                moved = true;
+            }
+            if (moveBack) {
+                camera = camera.backward(posun);
+                moved = true;
+            }
+            if (moveLeft) {
+                camera = camera.left(posun);
+                moved = true;
+            }
+            if (moveRight) {
+                camera = camera.right(posun);
+                moved = true;
+            }
+            if (moved) {
+                renderScene();
+            }
+        });
+        movementTimer.start();
+    }
+
+    private void printCameraDebug() {
+        Vec3D p = camera.getPosition();
+        Vec3D e = camera.getEye();
+        System.out.printf("DEBUG CAMERA pos=(%.3f, %.3f, %.3f) eye=(%.3f, %.3f, %.3f) az=%.3f zen=%.3f fp=%b radius=%.3f%n",
+                p.getX(), p.getY(), p.getZ(),
+                e.getX(), e.getY(), e.getZ(),
+                camera.getAzimuth(), camera.getZenith(), camera.getFirstPerson(), camera.getRadius());
+    }
 
     private void hardClear() {
         panel.clear();
-
         // TODO
     }
 

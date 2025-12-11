@@ -89,7 +89,7 @@ public class Renderer3D {
                 b = b.mul(proj);
 
                 // logging / test
-                test(a, b);
+//                test(a, b);
                 // 4. krok pipeline: ořezání
                 // Prezentace F -> Slide 88
                 if(isInView(a, b)) {
