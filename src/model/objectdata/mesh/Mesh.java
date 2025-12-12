@@ -8,12 +8,7 @@ import transforms.Point3D;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
-/**
- *
- * @author KŠ
- * 18.11.2025 15:52
- */
+import java.awt.Color;
 
 public abstract class Mesh {
 
@@ -22,8 +17,8 @@ public abstract class Mesh {
     List<Point3D> vertexBuffer = new ArrayList<>();
     // seznam hran
     List<Integer> indexBuffer = new ArrayList<>();
-    // color
-    // isSelected
+    List<Color> colors = new ArrayList<>();
+    boolean isSelected = false;
     Mat4 modelMat = new Mat4Identity();
 
     protected void addIndices(Integer... indices) {
@@ -44,5 +39,13 @@ public abstract class Mesh {
 
     public void setModelMat(Mat4 modelMat) {
         this.modelMat = modelMat;
+    }
+
+    public int getLineColor(int lineIndex) {
+        return Color.WHITE.getRGB();
+    }
+
+    public int getLineCount() {
+        return indexBuffer.size() / 2;
     }
 }

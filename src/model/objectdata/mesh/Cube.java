@@ -2,16 +2,8 @@ package model.objectdata.mesh;
 
 import transforms.Point3D;
 
-/**
- *
- * @author KŠ
- * 18.11.2025 15:57
- */
-
-
 public class Cube extends Mesh {
-    // TODO
-    private final Point3D mid = new Point3D(0.1, 0.3, 0.0);
+    private final Point3D mid = new Point3D(0.3, 0.3, 0.0);
 
     public Cube() {
         double r = 0.1; // polovina délky hrany kostky
